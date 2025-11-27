@@ -5,6 +5,9 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import ma.abdellah_el_moutaouakil.entities.Friend;
 import ma.abdellah_el_moutaouakil.entities.User;
+import ma.abdellah_el_moutaouakil.exception.FriendNotFoundException;
+import ma.abdellah_el_moutaouakil.exception.UnauthorizedAccessException;
+import ma.abdellah_el_moutaouakil.exception.UserNotFoundException;
 import ma.abdellah_el_moutaouakil.repository.FriendRepository;
 import ma.abdellah_el_moutaouakil.repository.UserRepository;
 import ma.abdellah_el_moutaouakil.service.FriendService;
@@ -12,7 +15,6 @@ import ma.abdellah_el_moutaouakil.service.FriendService;
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.List;
-import java.util.Optional;
 
 @ApplicationScoped
 public class FriendServiceImpl implements FriendService {
@@ -25,23 +27,31 @@ public class FriendServiceImpl implements FriendService {
 
     @Override
     @Transactional
-    public Friend addFriend(Long userId, String firstName, String lastName, LocalDate birthDate) {
-        User user = userRepository.findByIdOptional(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    public Friend addFriend(User user, Friend friend) {
+        User existingUser = userRepository.findByIdOptional(user.id)
+                .orElseThrow(() -> new UserNotFoundException(user.id));
 
-        Friend friend = new Friend(firstName, lastName, birthDate, user);
+        friend.user = existingUser;
         friendRepository.persist(friend);
 
         return friend;
     }
 
     @Override
+    @Transactional
     public List<Friend> getFriendsByUser(Long userId) {
+        userRepository.findByIdOptional(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+
         return friendRepository.findByUserId(userId);
     }
 
     @Override
+    @Transactional
     public List<Friend> getUpcomingBirthdays(Long userId) {
+        userRepository.findByIdOptional(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
+
         List<Friend> friends = friendRepository.findByUserId(userId);
         LocalDate today = LocalDate.now();
 
@@ -57,24 +67,21 @@ public class FriendServiceImpl implements FriendService {
     @Override
     @Transactional
     public boolean deleteFriend(Long friendId, Long userId) {
-        Optional<Friend> friendOpt = friendRepository.findByIdOptional(friendId);
+        Friend friend = friendRepository.findByIdOptional(friendId)
+                .orElseThrow(() -> new FriendNotFoundException(friendId));
 
-        if (friendOpt.isPresent() && friendOpt.get().user.id.equals(userId)) {
-            friendRepository.deleteById(friendId);
-            return true;
+        if (!friend.user.id.equals(userId)) {
+            throw new UnauthorizedAccessException("You can only delete your own friends");
         }
 
-        return false;
+        friendRepository.deleteById(friendId);
+        return true;
     }
 
-    /**
-     * Calcule la prochaine date d'anniversaire à partir d'aujourd'hui
-     */
     private LocalDate getNextBirthday(LocalDate birthDate, LocalDate today) {
         MonthDay birthdayThisYear = MonthDay.of(birthDate.getMonth(), birthDate.getDayOfMonth());
         LocalDate birthdayDateThisYear = birthdayThisYear.atYear(today.getYear());
 
-        // Si l'anniversaire de cette année est passé ou est aujourd'hui, prendre l'année suivante
         if (birthdayDateThisYear.isBefore(today)) {
             return birthdayThisYear.atYear(today.getYear() + 1);
         }

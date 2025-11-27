@@ -14,5 +14,5 @@ public interface AuthService {
     /**
      * Enregistrer un nouvel utilisateur
      */
-    User register(String username, String email, String password);
+    User register(User user);
 }

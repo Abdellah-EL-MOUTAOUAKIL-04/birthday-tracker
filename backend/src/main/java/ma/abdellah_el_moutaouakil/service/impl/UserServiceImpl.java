@@ -5,6 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import ma.abdellah_el_moutaouakil.entities.User;
+import ma.abdellah_el_moutaouakil.exception.UserAlreadyExistsException;
 import ma.abdellah_el_moutaouakil.repository.UserRepository;
 import ma.abdellah_el_moutaouakil.service.UserService;
 
@@ -18,21 +19,23 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User createUser(String username, String email, String password) {
-        // Vérifications d'unicité
-        if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Username already exists");
-        }
+    public User createUser(User user) {
+        validateUserUniqueness(user);
 
-        if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email already exists");
-        }
+        user.password = hashPassword(user.password);
 
-        // Création avec mot de passe hashé
-        User user = new User(username, email, BcryptUtil.bcryptHash(password));
         userRepository.persist(user);
-
         return user;
+    }
+
+    @Override
+    public String hashPassword(String plainPassword) {
+        return BcryptUtil.bcryptHash(plainPassword);
+    }
+
+    @Override
+    public boolean verifyPassword(String plainPassword, String hashedPassword) {
+        return BcryptUtil.matches(plainPassword, hashedPassword);
     }
 
     @Override
@@ -53,5 +56,15 @@ public class UserServiceImpl implements UserService {
     @Override
     public boolean existsByUsername(String username) {
         return userRepository.existsByUsername(username);
+    }
+
+    private void validateUserUniqueness(User user) {
+        if (userRepository.existsByUsername(user.username)) {
+            throw new UserAlreadyExistsException("username", user.username);
+        }
+
+        if (userRepository.existsByEmail(user.email)) {
+            throw new UserAlreadyExistsException("email", user.email);
+        }
     }
 }

@@ -1,6 +1,6 @@
 package ma.abdellah_el_moutaouakil.entities;
 
-import io.quarkus.hibernate.orm.panache.PanacheEntity;
+import io.quarkus.hibernate.orm.panache.PanacheEntityBase;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,10 +11,10 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "friends")
-public class Friend extends PanacheEntity {
+public class Friend extends PanacheEntityBase {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
     public Long id;
 
     @NotBlank(message = "First name is required")

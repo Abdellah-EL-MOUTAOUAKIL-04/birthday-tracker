@@ -1,10 +1,10 @@
 package ma.abdellah_el_moutaouakil.service.impl;
 
-import io.quarkus.elytron.security.common.BcryptUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import ma.abdellah_el_moutaouakil.entities.User;
+import ma.abdellah_el_moutaouakil.exception.InvalidCredentialsException;
 import ma.abdellah_el_moutaouakil.service.AuthService;
 import ma.abdellah_el_moutaouakil.service.UserService;
 import ma.abdellah_el_moutaouakil.service.strategy.AuthenticationStrategy;
@@ -22,29 +22,22 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public Optional<User> authenticate(String emailOrUsername, String password) {
-        // Trouve la stratégie appropriée
         AuthenticationStrategy strategy = authenticationStrategies.stream()
                 .filter(s -> s.canHandle(emailOrUsername))
                 .findFirst()
-                .orElse(null);
+                .orElseThrow(InvalidCredentialsException::new);
 
-        if (strategy == null) {
-            return Optional.empty();
-        }
-
-        // Utilise la stratégie pour trouver l'utilisateur
         Optional<User> userOpt = strategy.findUser(emailOrUsername);
 
-        // Vérifie le mot de passe
-        if (userOpt.isPresent() && BcryptUtil.matches(password, userOpt.get().password)) {
-            return userOpt;
+        if (userOpt.isEmpty() || !userService.verifyPassword(password, userOpt.get().password)) {
+            throw new InvalidCredentialsException();
         }
 
-        return Optional.empty();
+        return userOpt;
     }
 
     @Override
-    public User register(String username, String email, String password) {
-        return userService.createUser(username, email, password);
+    public User register(User user) {
+        return userService.createUser(user);
     }
 }

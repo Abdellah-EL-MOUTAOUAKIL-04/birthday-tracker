@@ -1,8 +1,8 @@
 package ma.abdellah_el_moutaouakil.service;
 
 import ma.abdellah_el_moutaouakil.entities.Friend;
+import ma.abdellah_el_moutaouakil.entities.User;
 
-import java.time.LocalDate;
 import java.util.List;
 
 public interface FriendService {
@@ -10,7 +10,7 @@ public interface FriendService {
     /**
      * Ajouter un ami
      */
-    Friend addFriend(Long userId, String firstName, String lastName, LocalDate birthDate);
+    Friend addFriend(User user, Friend friend);
 
     /**
      * Récupérer tous les amis d'un utilisateur

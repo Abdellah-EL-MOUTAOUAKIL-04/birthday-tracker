@@ -9,7 +9,17 @@ public interface UserService {
     /**
      * Créer un nouvel utilisateur
      */
-    User createUser(String username, String email, String password);
+    User createUser(User user);
+
+    /**
+     * Hacher un mot de passe
+     */
+    String hashPassword(String plainPassword);
+
+    /**
+     * Vérifier un mot de passe
+     */
+    boolean verifyPassword(String plainPassword, String hashedPassword);
 
     /**
      * Trouver un utilisateur par ID
