@@ -138,7 +138,36 @@ L'application crée automatiquement des comptes utilisateurs de test lors du pre
 
 ## Démarrage de l'application
 
-### Démarrer le Backend
+### Option 1 : Avec Docker Compose (Recommandé)
+
+La méthode la plus simple pour démarrer l'application complète :
+
+```bash
+# À la racine du projet
+docker-compose up --build
+```
+
+Cette commande va :
+- Construire les images Docker pour le backend et le frontend
+- Démarrer les deux services
+- Le backend sera accessible sur http://localhost:8089
+- Le frontend sera accessible sur http://localhost:80
+
+Pour arrêter les services :
+
+```bash
+docker-compose down
+```
+
+Pour reconstruire les images après des modifications :
+
+```bash
+docker-compose up --build
+```
+
+### Option 2 : Démarrage manuel
+
+#### Démarrer le Backend
 
 Dans le dossier `backend`, exécutez :
 
@@ -156,7 +185,7 @@ Le serveur backend démarrera sur le port **8089**. Vous verrez dans la console 
 Listening on: http://localhost:8089
 ```
 
-### Démarrer le Frontend
+#### Démarrer le Frontend
 
 Dans un nouveau terminal, naviguez vers le dossier `frontend` et exécutez :
 
@@ -176,7 +205,7 @@ Une fois les deux serveurs démarrés, vous pouvez accéder à :
 
 | Service | URL | Description |
 |---------|-----|-------------|
-| **Application Frontend** | http://localhost:5173 | Interface utilisateur de l'application |
+| **Application Frontend** | http://localhost:80 (Docker) ou http://localhost:5173 (Dev) | Interface utilisateur de l'application |
 | **API Backend** | http://localhost:8089 | API REST du backend |
 | **Swagger UI** | http://localhost:8089/swagger-ui | Documentation interactive de l'API |
 | **OpenAPI JSON** | http://localhost:8089/openapi | Spécification OpenAPI au format JSON |
@@ -349,6 +378,52 @@ cd frontend
 npm test
 ```
 
+## Docker
+
+### Build des images individuellement
+
+**Backend** :
+```bash
+cd backend
+docker build -t birthday-tracker-backend .
+docker run -p 8089:8089 birthday-tracker-backend
+```
+
+**Frontend** :
+```bash
+cd frontend
+docker build -t birthday-tracker-frontend .
+docker run -p 80:80 birthday-tracker-frontend
+```
+
+### Docker Compose
+
+Le fichier `docker-compose.yml` à la racine du projet permet de démarrer l'ensemble de l'application :
+
+```bash
+# Démarrer les services
+docker-compose up
+
+# Démarrer en arrière-plan
+docker-compose up -d
+
+# Arrêter les services
+docker-compose down
+
+# Voir les logs
+docker-compose logs -f
+
+# Reconstruire les images
+docker-compose build --no-cache
+```
+
+### Avantages des Dockerfiles multi-stage
+
+- **Build optimisé** : Les dépendances sont téléchargées dans une étape séparée, permettant une meilleure mise en cache
+- **Images légères** : Seuls les fichiers nécessaires sont copiés dans l'image finale
+- **Sécurité** : L'image de production ne contient pas les outils de build
+- **Performance** : Builds plus rapides grâce à la mise en cache des couches Docker
+
 ## Scripts disponibles
 
 ### Backend
@@ -396,6 +471,15 @@ npm run lint
 - Vérifiez que le backend est bien démarré sur le port 8089
 - Vérifiez le fichier `.env` dans le dossier frontend
 - Vérifiez la configuration CORS dans `application.properties`
+- Si vous utilisez Docker, vérifiez que les deux services sont sur le même réseau
+
+### Problèmes avec Docker
+
+- **Port déjà utilisé** : Vérifiez que les ports 80 et 8089 ne sont pas déjà utilisés
+- **Build échoue** : Essayez `docker-compose build --no-cache` pour reconstruire sans cache
+- **Conteneur ne démarre pas** : Vérifiez les logs avec `docker-compose logs`
+- **Frontend ne se connecte pas au backend** : Assurez-vous que le backend est démarré avant le frontend (utilisez `depends_on` dans docker-compose)
+- **Variables d'environnement** : Pour le frontend, la variable `VITE_API_BASE_URL` doit être définie au moment du build, pas au runtime
 
 ### Erreurs d'authentification
 

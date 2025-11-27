@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: birthday-tracker-backend
+    ports:
+      - "8089:8089"
+    environment:
+      - QUARKUS_HTTP_PORT=8089
+      - QUARKUS_DATASOURCE_DB_KIND=h2
+      - QUARKUS_DATASOURCE_USERNAME=sa
+      - QUARKUS_DATASOURCE_PASSWORD=
+      - QUARKUS_DATASOURCE_JDBC_URL=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+      - QUARKUS_HIBERNATE_ORM_DATABASE_GENERATION=drop-and-create
+      - QUARKUS_HIBERNATE_ORM_SQL_LOAD_SCRIPT=import.sql
+      - MP_JWT_VERIFY_PUBLICKEY_LOCATION=publicKey.pem
+      - MP_JWT_VERIFY_ISSUER=birthday-tracker
+      - SMALLRYE_JWT_SIGN_KEY_LOCATION=privateKey.pem
+      - JWT_DURATION=3600
+      - QUARKUS_HTTP_CORS_ENABLED=true
+      - QUARKUS_HTTP_CORS_ORIGINS=/.*/
+    volumes:
+      - ./backend/src/main/resources:/app/src/main/resources:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8089/q/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - birthday-tracker-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8089
+    container_name: birthday-tracker-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - birthday-tracker-network
+
+networks:
+  birthday-tracker-network:
+    driver: bridge
+
